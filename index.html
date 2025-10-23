@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Test Interactivo - Tema 1 EV (104 preguntas, bloques)</title>
+<style>
+  :root{
+    --bg:#050507;
+    --panel:#0b0c0d;
+    --card:#121316;
+    --muted:#9aa0a6;
+    --accent:#16a34a;
+    --danger:#dc2626;
+    --soft:#2b2d30;
+  }
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+    background:linear-gradient(180deg,var(--bg),#070708 140%);
+    color:#e6eef3;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:22px;
+    box-sizing:border-box;
+  }
+
+  .app{
+    width:100%;
+    max-width:980px;
+    min-height:560px;
+    background:linear-gradient(180deg,var(--panel), #0b0c0d);
+    border-radius:14px;
+    padding:20px;
+    box-shadow:0 12px 40px rgba(0,0,0,0.6);
+    position:relative;
+    overflow:hidden;
+  }
+
+  /* Top progress */
+  .top-row{ display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+  .bar{ flex:1; height:10px; background:var(--soft); border-radius:999px; overflow:hidden; }
+  .fill{ height:100%; width:0%; background:linear-gradient(90deg,var(--accent), #1fbf6b); transition:width .35s ease; }
+  .meta{ min-width:110px; text-align:right; color:var(--muted); font-size:13px; }
+
+  /* card */
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px;
+    padding:22px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.02), 0 8px 26px rgba(0,0,0,0.6);
+    position:relative;
+    min-height:360px;
+    display:flex;
+    flex-direction:column;
+  }
+  .q-head{ display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .q-number{ color:var(--muted); font-size:13px; }
+  .q-text{ font-size:20px; font-weight:700; margin-top:12px; color:#edf6f8; line-height:1.35; }
+
+  /* answers */
+  .answers{ margin-top:16px; display:flex; flex-direction:column; gap:12px; }
+  .opt{
+    background:var(--card);
+    border:1px solid rgba(255,255,255,0.03);
+    padding:14px 16px;
+    border-radius:12px;
+    cursor:pointer;
+    text-align:left;
+    font-size:15px;
+    color:#eaf3f6;
+    transition:transform .12s ease, box-shadow .12s ease;
+    box-shadow:0 4px 10px rgba(0,0,0,0.45);
+  }
+  .opt:hover{ transform:translateY(-3px); box-shadow:0 12px 24px rgba(0,0,0,0.6); }
+  .opt[disabled]{ cursor:default; opacity:0.95; transform:none; box-shadow:none; }
+
+  .opt.correct{ background:linear-gradient(90deg,var(--accent),#1fbf6b) !important; color:#021205 !important; border-color:rgba(0,0,0,0.2) !important; }
+  .opt.wrong{ background:linear-gradient(90deg,var(--danger),#fb6b6b) !important; color:#fff5f5 !important; border-color:rgba(0,0,0,0.2) !important; }
+
+  /* slide animation area */
+  .slide-wrap{ position:relative; overflow:hidden; flex:1; }
+  .slide{ position:absolute; inset:0; padding:0; transition: transform .36s cubic-bezier(.2,.9,.2,1), opacity .28s ease; }
+  .from-right{ transform: translateX(18px); opacity:0; }
+  .from-left{ transform: translateX(-18px); opacity:0; }
+  .to-center{ transform: translateX(0); opacity:1; }
+
+  /* controls */
+  .controls{ display:flex; justify-content:space-between; align-items:center; margin-top:14px; gap:12px; }
+  .left-controls{ display:flex; gap:10px; align-items:center; }
+  .small{ color:var(--muted); font-size:13px; }
+  .btn{ padding:10px 14px; border-radius:10px; border:none; cursor:pointer; font-weight:700; }
+  .btn-ghost{ background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--muted); }
+  .btn-primary{ background:linear-gradient(90deg,var(--accent), #13a657); color:#021205; box-shadow:0 8px 22px rgba(20,120,60,0.14); }
+  .btn-disabled{ opacity:0.6; cursor:default; }
+
+  /* floating next */
+  .next-float{ position:absolute; right:18px; bottom:18px; display:flex; gap:10px; align-items:center; }
+  .next-btn{ background:linear-gradient(90deg,var(--accent), #13a657); color:#021205; border:none; padding:12px 18px; border-radius:12px; font-weight:800; cursor:pointer; box-shadow:0 10px 26px rgba(20,120,60,0.12); }
+
+  /* modal summary end-of-block or end-of-test */
+  .overlay{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(4,6,8,0.8), rgba(4,6,8,0.95)); display:flex; align-items:center; justify-content:center; z-index:80; padding:18px; }
+  .modal{ background:linear-gradient(180deg,#0c0d0f,#0b0b0c); border-radius:12px; padding:18px; width:100%; max-width:600px; text-align:center; box-shadow:0 14px 44px rgba(0,0,0,0.6); color:#eaf3f6; }
+  .modal h3{ margin:4px 0 8px; }
+  .modal p{ color:var(--muted); margin:10px 0; }
+
+  @media(max-width:720px){
+    .q-text{ font-size:18px; }
+    .next-float{ right:12px; bottom:12px; }
+  }
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="top-row">
+      <div class="bar" aria-hidden="true"><div class="fill" id="fill"></div></div>
+      <div class="meta" id="meta">1 / 104</div>
+    </div>
+
+    <div class="card">
+      <div class="q-head">
+        <div class="q-number" id="qnumber">Pregunta 1</div>
+        <div class="small" id="blockLabel">Bloque 1 / 5</div>
+      </div>
+
+      <div class="slide-wrap" id="slideWrap">
+        <!-- slides injected here -->
+      </div>
+
+      <div class="controls">
+        <div class="left-controls">
+          <button id="prevBtn" class="btn btn-ghost btn-disabled">← Atrás</button>
+          <div class="small" id="score">Aciertos: 0</div>
+        </div>
+        <div class="small" id="remaining">Falladas en bloque: 0</div>
+      </div>
+    </div>
+
+    <div class="next-float">
+      <button id="nextBtn" class="next-btn" disabled>Siguiente →</button>
+    </div>
+  </div>
+
+  <!-- modal -->
+  <div id="modal" class="overlay" style="display:none;">
+    <div class="modal" id="modalCard">
+      <h3 id="modalTitle">Resumen</h3>
+      <p id="modalBody">...</p>
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:12px;">
+        <button id="modalContinue" class="btn btn-primary">Continuar</button>
+        <button id="modalRetryBlock" class="btn btn-ghost">Repetir solo falladas (bloque)</button>
+      </div>
+      <div style="margin-top:12px;">
+        <button id="modalClose" class="btn btn-ghost">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* -------------------
+  Preguntas (questionsMaster) - 104 items
+  form: { q: "texto", a: ["opt1","opt2","opt3"...], correct: index (0-based) }
+  ------------------- */
+const questionsMaster = [
+{q:"En 1934 el principal hito de la educación vial fue:",a:["Ley Orgánica de Ordenación General del Sistema Educativo","Código de la Circulación","Ley Orgánica de Educación"],correct:1},
+{q:"¿Cuáles son las áreas de la Educación Secundaria Obligatoria en las que se puede aplicar la Educación Vial?",a:["Educación física, física y química y geografía e historia","Biología y geología y tecnología","Todas son correctas"],correct:2},
+{q:"¿Cuáles son algunos de los objetivos que persigue la nueva movilidad?",a:["Segura y sostenible","No persigue ningún nuevo objetivo","No utilizar elementos reflectantes durante la noche"],correct:0},
+{q:"¿Nuestra movilidad debe ser?",a:["Segura, sostenible, conectada, inclusiva","Rápida, individual, competitiva y costosa.","Impulsiva, desorganizada, dependiente y contaminante."],correct:0},
+{q:"¿Cuál de estos factores se debe al factor humano?",a:["Vía en mal estado","Vehículo sin mantenimiento","Problema en los frenos del vehículo"],correct:1},
+{q:"Los niños y niñas de educación infantil actúan en las vías públicas como:",a:["Peatones y conductores","Peatones y acompañantes","No actúan de ninguna manera"],correct:1},
+{q:"¿Qué infracción es la más habitual en los peatones?",a:["Atravesar la calzada antirreglamentariamente","Circular por la acera","Escuchar música"],correct:0},
+{q:"¿Cuál fue la primera legislación vial en España que reguló la circulación de vehículos por las carreteras?",a:["El código de la Circulación de 1934.","El Reglamento para el Servicio de Coches Automóviles por las Carreteras del Estado de 1900.","La ley general de Educación de 1970."],correct:1},
+{q:"¿Cuál de estas definiciones pertenece a la de MVP?",a:["Vehículos de una o más ruedas dotadas de una única plaza propulsados exclusivamente por motores eléctricos.","Vehículos destinados al transporte de mercancías pesadas por carretera.","Vehículos con motor de combustión interna destinados al transporte colectivo de personas."],correct:0},
+{q:"La Ley General 14/1970, de Educación y Financiamiento de la Reforma Educativa, incluía la Educación vial como:",a:["Una asignatura independiente.","Un contenido transversal en diferentes materias.","Un curso optativo para conductores."],correct:1},
+
+{q:"Los vehículos de movilidad personal tienen prohibido circular…",a:["Por vías interurbanas","Por la acera","Todas son correctas"],correct:2},
+{q:"¿Qué efecto negativo tiene la tecnología sobre la seguridad del peatón?",a:["Aumenta su visibilidad al usar dispositivos electrónicos.","Disminuye su capacidad de reacción al conducir.","Reduce su atención al tráfico cuando utiliza dispositivos móviles al caminar."],correct:2},
+{q:"¿Cuál es una de las infracciones más habituales del peatón en vías interurbanas?",a:["Cruzar por pasos de peatones sin mirar.","No usar elementos reflectantes durante el crepúsculo o la noche.","Caminar por el lado derecho de la calzada."],correct:1},
+{q:"Los pasajeros de un autobús deben ser capaces de localizar e identificar…",a:["Situación del martillo de emergencia.","Ambas son correctas.","La situación de las puertas y ventanas de salida de emergencia."],correct:1},
+{q:"¿Cuáles son los beneficios asociados al uso de la bicicleta?",a:["Salud, movilidad, economía, medioambiente y equidad.","Salud, movilidad y medioambiente.","Ninguna es correcta."],correct:0},
+{q:"¿Cuáles son los objetivos de las intervenciones en educación vial destinadas a los pasajeros que deben contemplar?",a:["Abstenerse de arrojar objetos, colillas… etc. a la vía.","Valorar la importancia de la regla PAS en un siniestro vial.","Ambas son correctas."],correct:2},
+{q:"¿Por qué son vulnerables los conductores de vehículos de 2 ruedas?",a:["Tienen mayor probabilidad de lesiones o de muerte en caso de accidente.","Simplemente tienen mayor probabilidad de lesiones.","A la hora de circular cometen más imprudencias."],correct:0},
+{q:"¿Qué se considera población joven?",a:["Entre 15 y 40 años.","Entre 15 y 20 años.","Entre 15 y 29 años."],correct:2},
+{q:"Principales causas de los accidentes.",a:["B y C son correctas.","Exceso de velocidad, alcohol y drogas.","Falta de experiencia y no respetar las normas."],correct:0},
+{q:"¿Quiénes pertenecen al principal grupo vulnerable?",a:["Niños, jóvenes y personas mayores como conductores y como peatones.","Niños y jóvenes como peatones.","Únicamente los niños."],correct:0},
+
+{q:"¿Cuáles de estos grupos son más vulnerables?",a:["Ciclistas, conductores de motocicletas y ciclomotores.","Únicamente Ciclistas y conductores de ciclomotores.","Solo Conductores de ciclomotores y motocicletas."],correct:0},
+{q:"Principal causa de mortalidad en accidentes de motocicletas y ciclomotores",a:["No llevar casco.","Exceso de velocidad.","Imprudencias."],correct:0},
+{q:"¿Qué porcentaje de minusvalías producidas en España está relacionada con accidentes de tráfico?",a:["45%.","40%.","50%."],correct:1},
+{q:"¿Hacia dónde va dirigida la movilidad sostenible en nuestra sociedad para una buena integración de todos?",a:["Hacia una movilidad segura, sostenible, conectada, inclusiva y eficiente.","Hacia una movilidad, segura, eficiente, rápida y contaminante.","Hacia una movilidad sostenible, con vehículos eléctricos, con vías de acceso rápido sin limitación de velocidad."],correct:0},
+{q:"¿Cuál de estas respuestas sería la correcta para los peatones?",a:["Evitar el uso de dispositivos digitales en situaciones que requieran especial atención.","Utilizar elementos de alta visibilidad en vías interurbanas.","Debe tomar conciencia de la vulnerabilidad ante un siniestro vial.","Todas son correctas."],correct:3},
+
+{q:"La actual movilidad tiene unos impactos inaceptables y que es urgente reconducirlos hacia formas más sostenibles.",a:["VERDADERO","FALSO"],correct:0},
+{q:"¿Como ha influido la tecnología en la atención de los peatones durante su transcurso por la vía?",a:["POSITIVAMENTE","NEGATIVAMENTE","NO HA INFLUIDO"],correct:1},
+{q:"En que porcentajes de tiempo se reduce un desplazamiento urbano de un ciclomotor comparado con un turismo?",a:["entre un 10% y un 20%","entre un 50% y un 70%","entre un 80% y 90%"],correct:1},
+{q:"¿En qué fecha se aprobó el Código de la Circulación?",a:["1934","1964","1932"],correct:0},
+{q:"La ley Orgánica 9/1995 ¿Mantiene el criterio de incorporar la Educación vial como parte transversal de las enseñanzas?",a:["VERDADERO","FALSO"],correct:0},
+
+{q:"Una conducción satisfactoria se hace cumpliendo con las necesidades y expectativas de los ciudadanos",a:["verdadero","falso"],correct:0},
+{q:"Una de las ventajas del ciclomotor es:",a:["velocidad","bajo precio y consumo","Dificultad de aparcamiento"],correct:1},
+{q:"Una de las tareas del pasajero es:",a:["poner música","No limitar la visión del conductor","dormir hasta llegar al destino"],correct:1},
+{q:"¿De los siguientes porcentajes cual corresponde a los siniestros viales debidos al factor humano?",a:["70%","90%","40%"],correct:1},
+{q:"¿Por qué motivo puede un conductor tener sus capacidades básicas de conducción mermadas?",a:["exceso de velocidad","asfalto en mal estado","alcohol, drogas, fármacos…"],correct:2},
+
+{q:"¿Por dónde pueden circular los VMP?",a:["travesías, autopista y autovía.","aceras","vía urbana excepto pasos inferiores."],correct:2},
+{q:"¿Qué beneficios están asociados al incremento del uso de las bicicletas?",a:["salud y movilidad","cansancio","agotamiento mental"],correct:0},
+{q:"Según los últimos cambios normativos intentan aumentar la protección del ciclista, bajando la velocidad a:",a:["35 km/h","30 km/h","40 km/h"],correct:1},
+{q:"¿De quién es la responsabilidad en la seguridad vial?",a:["De todas las personas que intervienen en los desplazamientos de las calles y las carreteras.","Conductores","Peatones y ciclistas"],correct:0},
+{q:"Concluimos que la Educación Vial debe:",a:["Producirse a lo largo de todo el ciclo vital.","No debe tener en cuenta el perfil del destinatario.","Solo es útil para los niños menores de 8 años."],correct:0},
+
+{q:"¿Qué debe aprender un bebé de 0-5 años?",a:["La movilidad segura y sostenible.","Utilización de sistemas de retención infantil.","Actualizarse respecto a cambios en normas de seguridad."],correct:1},
+{q:"¿Qué deben aprender los usuarios de 60 o más años?",a:["Adquisición y revisión de condiciones psicofísicas.","Utilización de sistemas de retención infantil.","Elección de hábitos de ocio y primeros consumos de alcohol y otras sustancias."],correct:0},
+{q:"¿Qué reglamento se escribió en 1900?",a:["Código de la Circulación.","Reglamento para el servicio de coches automóviles por las Carreteras del Estado.","Reglamento de la Participación, Evaluación y Gobierno de los Centros Docentes."],correct:1},
+{q:"Se dice en el Código de la Circulación, que el profesorado de todas las escuelas y colegios…",a:["Están obligados a enseñar a sus alumnos las reglas generales de la Circulación","No están obligados a enseñar a sus alumnos las reglas generales de la Circulación.","Ninguna es correcta."],correct:0},
+{q:"La Educación Vial en la Movilidad Sostenible persigue, entre otras, ser:",a:["Segura, Sostenible, Inclusiva y Saludable.","Barata, Rápida y Segura.","Amable, Conectada y basada en el transporte público."],correct:0},
+
+{q:"¿Cómo puede prevenir un peatón posibles accidentes?",a:["El peatón no puede hacer nada para prevenir un accidente.","Usando gafas de sol entre el ocaso del sol y la salida de este.","Evitando el uso de dispositivos digitales en situaciones que requieran de especial atención al tráfico."],correct:2},
+{q:"Factor desencadenante más habitual en un siniestro vial",a:["Factor humano.","Factor vía.","Factor vehículo."],correct:0},
+{q:"Respecto a los Vehículos de Movilidad Personal (VMP):",a:["Por diseño, su velocidad está comprendida entre 5 y 55 km/h.","Su circulación por las aceras está prohibida.","Pueden transportar conductor y pasajero siempre que este vaya a horcajadas sobre el manillar."],correct:1},
+{q:"¿Debe seguir alguna norma de educación vial una persona usuaria como pasajero?",a:["Debe conocer la forma más segura para esperar, acceder y bajarse de un vehículo.","Debe entretener y animar al conductor con música a alto volumen, para evitar la aparición de distracciones y sueño.","El pasajero no debe seguir ninguna norma de educación vial, ya que son responsabilidad exclusiva del conductor del vehículo."],correct:0},
+{q:"En cuanto al uso del transporte colectivo, de acuerdo a la Ley 1/2014 de Transporte de Viajeros por Carretera está prohibido…",a:["Ir de pie, siempre.","Atender las indicaciones que formule el personal de la empresa titular de la concesión o autorización.","Hacer uso, sin causa justificada, de cualquiera de los mecanismos de seguridad o socorro instalados en el vehículo para casos de emergencia."],correct:2},
+
+{q:"En la “Estrategia Estatal por la Bicicleta” se detalla que su uso produce beneficios de carácter…",a:["Vital, social y local.","Equitativo, Medioambiental y Económico.","Únicamente medioambiental."],correct:1},
+{q:"¿Cuáles son las ventajas de tener un ciclomotor?",a:["Mayor facilidad de estacionamiento","Mas seguros","Tiene menos probabilidad de siniestros viales porque esquiva las amenazas."],correct:0},
+{q:"¿Para circular con mayor seguridad dentro de un ciclomotor?",a:["Es obligatorio el uso de los dos espejos retrovisores.","Se debe llevar una rueda de repuesto en la parte trasera en caso de accidente.","Manejar adecuadamente el vehículo y sus mandos y conseguir una utilización responsable del vehículo."],correct:2},
+{q:"¿Quiénes pertenecen al principal grupo vulnerable?",a:["los niños solamente.","Los niños y los jóvenes como peatones.","Los niños, los jóvenes y las personas mayores como conductores y como peatones."],correct:2},
+{q:"¿A quién podemos considerar también grupos vulnerables?",a:["A los ciclistas y conductores de ciclomotores.","A los conductores de ciclomotores y motocicletas.","A los ciclistas, conductores de motocicletas y ciclomotores."],correct:2},
+
+{q:"¿Por qué se consideran grupos vulnerables a los conductores de vehículos de dos ruedas?",a:["Porque a la hora de circular cometen más imprudencias.","Porque debido al transporte que usan tienen mayor probabilidad de lesiones únicamente.","Porque debido al transporte que usan tienen mayor probabilidad de lesiones o de muerte en caso de accidente."],correct:2},
+{q:"¿Qué porcentaje de víctimas mortales tiene la población joven?",a:["Cerca del 30%","Cerca del 35%.","Cerca del 40%."],correct:1},
+{q:"¿A qué se considera población joven?",a:["A las edades comprendidas entre 15 y 25 años.","A las edades comprendidas entre 15 y 29 años.","A las edades comprendidas entre 15 y 35 años."],correct:1},
+{q:"Aproximadamente, ¿qué porcentaje de minusvalías que se producen en España está relacionada con los accidentes de tráfico?",a:["40%","45%","50%"],correct:0},
+{q:"¿Dónde se suelen dar más accidentes?",a:["En las rectas","En los cambios de rasante","En las grandes ciudades y sus alrededores"],correct:2},
+
+{q:"¿Cuándo suelen producirse más accidentes?",a:["En periodos estivales","A primera hora de la mañana","Las vísperas de los fines de semana"],correct:0},
+{q:"¿Cuáles son las principales causas de los accidentes?",a:["El exceso de velocidad, alcohol y drogas.","La falta de experiencia y no respetar las normas.","Ambas respuestas son correctas."],correct:2},
+{q:"¿Por qué tienen menos accidentes las personas mayores cuando van con niños?",a:["Porque intentan no cometer imprudencias para dar buen ejemplo.","Porque los niños les alertan de los peligros.","Porque tienen mejor visión periférica."],correct:0},
+{q:"¿Por qué es más fácil que fallezca un peatón en carreteras?",a:["Por las altas velocidades de los vehículos a su alrededor.","Porque cometen menos imprudencias.","Porque circulan por lugares apropiados."],correct:0},
+{q:"¿Cuál es una de las principales causas de mortalidad en los accidentes de motocicletas y ciclomotores?",a:["El exceso de velocidad.","El no llevar casco.","Las imprudencias."],correct:1},
+
+{q:"Un peatón es un actor más en la convivencia vial, por ello su comportamiento puede influir de forma notable, por tanto, debe cumplir ciertas normas: ¿Cuál sería la correcta?",a:["Evitar el uso de dispositivos digitales en situaciones que requieran de especial atención","Utilizar elementos de alta visibilidad en vías interurbanas","No tomar conciencia de la vulnerabilidad ante un siniestro vial","Todas son correctas"],correct:3},
+{q:"En el caso del transporte público es importante incluir en la educación, normas que en el caso de incumplir puedan ser sancionados; de todas ellas cual es la correcta:",a:["Manipular, forzar o impedir el funcionamiento de los mecanismos de apertura","Hacer uso, sin causa justificada, de cualquiera de los mecanismos de seguridad o socorro instalados en el vehículo para casos de emergencia","Abandonar o acceder al vehículo fuera de las paradas establecidas al efecto, mientras el mismo está en movimiento, salvo que exista causa justificada.","Todas son correctas"],correct:3},
+{q:"Marca cuales son los beneficios asociados al incremento del uso de la bicicleta:",a:["Salud: Aumento de la actividad física, Movilidad: Reduce la congestión y el estrés del trafico, Medioambiente: no produce ruidos, no genera emisiones de gases","Otra respuesta","Todas son correctas"],correct:2},
+{q:"¿Qué es la Educación Vial?",a:["Enseñar solo a conducir.","Fomentar hábitos seguros, responsables y respetuosos en la vía.","Aprender las señales de tráfico de memoria."],correct:1},
+{q:"¿Qué valor trata principalmente la Educación Vial?",a:["Ético y moral.","Económico.","Deportivo."],correct:0},
+
+{q:"¿Cuándo hablamos de que la nueva movilidad debe ser “sostenible”, a qué nos referimos?",a:["Minimizar el gasto energético y los recursos necesarios para realizar cualquier desplazamiento.","Satisfacer las necesidades de la sociedad actual, pero sin afectar de forma desfavorable e irreversible a las futuras generaciones.","Invitar al disfrute de los desplazamientos hasta llegar a los destinos elegidos."],correct:1},
+{q:"¿Cuándo hablamos de que la nueva movilidad debe ser “eficiente”, a qué nos referimos?",a:["Facilitar una movilidad universal, adaptándose a las necesidades de todas las personas.","Evitar enfermedades y muertes por respirar humos tóxicos y contaminantes.","Minimizar el gasto energético y los recursos necesarios para realizar cualquier desplazamiento."],correct:2},
+{q:"Entre los beneficios que encontramos por el uso de la bicicleta encontramos…",a:["Salud, movilidad y seguridad.","Salud, movilidad y economía.","Salud, seguridad y economía."],correct:1},
+{q:"¿Cuáles son las ventajas de circular en ciclomotor?",a:["Reducir la duración del trayecto.","Bajo precio y consumo.","Ambas respuestas son correctas."],correct:2},
+{q:"“La Educación Vial” en los programas escolares tiene como objetivo…",a:["Que podamos circular libremente como queramos.","Velar por la seguridad y el comportamiento en las vías públicas, de forma responsable, y teniendo en cuenta a los otros usuarios de la vía.","Velar por la seguridad y el comportamiento en las vías públicas, de forma responsable, sin tener en cuenta a los otros usuarios de la vía."],correct:1},
+
+{q:"La movilidad eficiente busca:",a:["Gastar más energía para recorrer menos distancia.","Minimizar el gasto energético y de recursos.","Usar vehículos más grandes."],correct:1},
+{q:"El peatón es especialmente vulnerable porque:",a:["No tiene elementos de protección.","Siempre usa auriculares.","Conoce menos normas que los conductores."],correct:0},
+{q:"Uno de los errores más habituales de los peatones es:",a:["Usar chalecos reflectantes.","No utilizar elementos reflectantes durante la noche.","Caminar por el lado izquierdo."],correct:1},
+{q:"La “Estrategia Española de Movilidad” entiende la movilidad como:",a:["Un derecho y un elemento de cohesión social.","Una obligación laboral.","Un lujo de las grandes ciudades."],correct:0},
+{q:"¿Qué significa reducir la “huella ecológica”?",a:["Dejar de usar transporte.","Conducir de forma eficiente y cuidar el vehículo.","Aumentar la velocidad."],correct:1},
+
+{q:"Los Vehículos de Movilidad Personal (VMP) pueden alcanzar como máximo:",a:["25 km/h.","40 km/h.","10 km/h."],correct:0},
+{q:"Los VMP tienen prohibido circular:",a:["Por carriles bici.","Por aceras, autopistas y autovías.","Por calles urbanas."],correct:1},
+{q:"Un pasajero debe:",a:["Mantener un ambiente tranquilo para no distraer al conductor.","Hablar fuerte para mantener despierto al conductor.","Manipular las puertas automáticas."],correct:0},
+{q:"En el autobús, los pasajeros deben conocer:",a:["La localización del martillo de emergencia y del extintor.","Solo dónde se sientan.","Cómo abrir las ventanas delanteras."],correct:0},
+{q:"Usar la bicicleta como medio de transporte es beneficioso porque:",a:["Aumenta el tráfico.","Es saludable, económico y sostenible.","Requiere mucha inversión."],correct:1},
+
+{q:"La Educación Vial contribuye a una sociedad:",a:["Más segura y responsable.","Más competitiva.","Más dependiente del coche."],correct:0},
+{q:"¿Qué busca principalmente la Educación Vial?",a:["Enseñar a manejar vehículos","Promover actitudes seguras y responsables en la vía","Reducir el número de autos en circulación"],correct:1},
+{q:"¿Qué aspecto combina la Educación Vial?",a:["Normas, valores y comportamientos","Matemáticas y física","Tráfico y economía"],correct:0},
+{q:"¿Por qué es importante la Educación Vial en la sociedad?",a:["Porque contribuye a prevenir accidentes","Porque fomenta el uso del transporte privado","Porque enseña mecánica automotriz"],correct:0},
+{q:"¿Cuál es un objetivo central de la Educación Vial?",a:["Aumentar la velocidad promedio en las carreteras","Fomentar una convivencia segura en la vía","Disminuir el número de semáforos"],correct:1},
+
+{q:"¿Cuándo comenzaron las primeras campañas de Educación Vial?",a:["En el siglo XIX","A mediados del siglo XX","En el siglo XXI"],correct:1},
+{q:"¿Qué factor impulsó la necesidad de la Educación Vial?",a:["La invención del teléfono","El aumento del tráfico automotor","La reducción de accidentes"],correct:1},
+{q:"¿Qué institución solía liderar las campañas viales en sus inicios?",a:["Las autoridades de tránsito","Las empresas privadas","Las escuelas de arte"],correct:0},
+{q:"¿Cómo se enseñaba la Educación Vial en sus primeros años?",a:["Mediante charlas y carteles informativos","Con clases virtuales","Con simuladores de conducción"],correct:0},
+{q:"¿Qué papel cumplen las nuevas tecnologías en la Educación Vial?",a:["Facilitan el aprendizaje con recursos interactivos","Reemplazan la enseñanza presencial","Sustituyen las normas de tránsito"],correct:0},
+
+{q:"En 2022, ¿qué enfoque se fortaleció en la Educación Vial?",a:["La seguridad y la responsabilidad compartida","El uso exclusivo del automóvil","La eliminación de señales de tránsito"],correct:0},
+{q:"¿Qué grupo recibe especial atención en los programas actuales?",a:["Niños y jóvenes","Solo conductores profesionales","Adultos mayores"],correct:0},
+{q:"¿Qué recurso se usa hoy para fomentar la conciencia vial?",a:["Campañas digitales y redes sociales","Periódicos en blanco y negro","Clases de historia"],correct:0},
+{q:"¿Qué valor se promueve especialmente en la educación vial moderna?",a:["Respeto","Competencia","Orgullo"],correct:0},
+{q:"¿Qué relación tiene la Educación Vial con la movilidad sostenible?",a:["Promueve modos de transporte seguros y ecológicos","Incentiva el uso del automóvil particular","Evita el uso del transporte público"],correct:0},
+
+{q:"¿Qué medio de transporte sostenible requiere educación vial específica?",a:["La bicicleta","El avión","El tren"],correct:0},
+{q:"¿Qué objetivo persigue la movilidad sostenible?",a:["Reducir el impacto ambiental y mejorar la convivencia vial","Aumentar la velocidad del tráfico","Incrementar el número de autos eléctricos"],correct:0},
+{q:"¿Qué acción contribuye a la movilidad sostenible?",a:["Caminar o usar transporte público","Usar autos grandes y potentes","Evitar compartir el vehículo"],correct:0},
+{q:"¿Qué actitud fomenta la educación vial dentro de la movilidad sostenible?",a:["Respeto por los demás y por el entorno","Competencia entre usuarios de la vía","Indiferencia ante las normas"],correct:0}
+]; // 104
+
+/* ------------- lógica de bloques ------------- */
+/* Queremos 5 bloques: 21,21,21,21,20 -> sum 104 */
+const blockSizes = [21,21,21,21,20];
+const blocks = []; // array de arrays with master indices
+(function buildBlocks(){
+  let cursor = 0;
+  for(let s of blockSizes){
+    const arr = [];
+    for(let i=0;i<s;i++){
+      arr.push(cursor++);
+    }
+    blocks.push(arr);
+  }
+})();
+
+let currentBlock = 0;            // block index 0..4
+let workingIndices = blocks[0];  // array of master indices for current test
+let workingIndexPos = 0;         // position inside workingIndices
+let animating = false;
+let userAnswers = Array(questionsMaster.length).fill(null); // store chosen index per master index
+let globalWrongSet = new Set(); // all wrongs across blocks (master indices)
+let blockWrongSets = blocks.map(()=> new Set()); // per-block wrong sets
+
+/* DOM */
+const fillEl = document.getElementById('fill');
+const metaEl = document.getElementById('meta');
+const qnumberEl = document.getElementById('qnumber');
+const blockLabelEl = document.getElementById('blockLabel');
+const slideWrap = document.getElementById('slideWrap');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const scoreEl = document.getElementById('score');
+const remainingEl = document.getElementById('remaining');
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modalTitle');
+const modalBody = document.getElementById('modalBody');
+const modalContinue = document.getElementById('modalContinue');
+const modalRetryBlock = document.getElementById('modalRetryBlock');
+const modalClose = document.getElementById('modalClose');
+
+/* helpers */
+function getMasterIndex(pos){ return workingIndices[pos]; }
+function updateTopMeta(){
+  const globalPos = getGlobalPosition();
+  fillEl.style.width = `${((globalPos+1) / questionsMaster.length) * 100}%`;
+  metaEl.textContent = `${globalPos+1} / ${questionsMaster.length}`;
+  qnumberEl.textContent = `Pregunta ${globalPos+1}`;
+  blockLabelEl.textContent = `Bloque ${currentBlock+1} / ${blocks.length}`;
+  scoreEl.textContent = `Aciertos: ${computeScore()}`;
+  remainingEl.textContent = `Falladas en bloque: ${blockWrongSets[currentBlock].size}`;
+  prevBtn.disabled = (workingIndexPos === 0 && currentBlock === 0);
+  prevBtn.classList.toggle('btn-disabled', prevBtn.disabled);
+}
+
+/* compute global position (0..103) from currentBlock and workingIndexPos */
+function getGlobalPosition(){
+  return workingIndices[workingIndexPos];
+}
+
+/* compute score */
+function computeScore(){
+  let s=0;
+  for(let i=0;i<userAnswers.length;i++){
+    if(userAnswers[i] !== null && userAnswers[i] === questionsMaster[i].correct) s++;
+  }
+  return s;
+}
+
+/* render current slide (one question) with animation */
+let currentSlideEl = null;
+function renderSlide(direction='right'){
+  if(animating) return;
+  animating = true;
+  const masterIdx = getMasterIndex(workingIndexPos);
+  const q = questionsMaster[masterIdx];
+
+  const slide = document.createElement('div');
+  slide.className = 'slide';
+  slide.style.opacity = 0;
+  slide.style.width = '100%';
+  slide.style.transform = direction === 'right' ? 'translateX(18px)' : 'translateX(-18px)';
+
+  // content
+  const wrapper = document.createElement('div');
+  wrapper.style.padding = '6px 0 80px 0';
+  const qtxt = document.createElement('div');
+  qtxt.className = 'q-text';
+  qtxt.textContent = q.q;
+  wrapper.appendChild(qtxt);
+
+  const answers = document.createElement('div');
+  answers.className = 'answers';
+
+  q.a.forEach((optText, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.type = 'button';
+    b.dataset.idx = i;
+    b.innerHTML = `<strong style="margin-right:10px;">${String.fromCharCode(65+i)}.</strong> ${optText}`;
+    b.addEventListener('click', () => onSelect(i, b));
+    answers.appendChild(b);
+  });
+
+  wrapper.appendChild(answers);
+  slide.appendChild(wrapper);
+  slideWrap.appendChild(slide);
+
+  // animate out current, animate in new
+  requestAnimationFrame(()=>{
+    if(currentSlideEl){
+      currentSlideEl.style.transition = 'transform .36s cubic-bezier(.2,.9,.2,1), opacity .28s ease';
+      currentSlideEl.style.transform = direction === 'right' ? 'translateX(-18px)' : 'translateX(18px)';
+      currentSlideEl.style.opacity = 0;
+    }
+    slide.style.transition = 'transform .36s cubic-bezier(.2,.9,.2,1), opacity .28s ease';
+    slide.style.transform = 'translateX(0)';
+    slide.style.opacity = 1;
+
+    setTimeout(()=>{
+      if(currentSlideEl) slideWrap.removeChild(currentSlideEl);
+      currentSlideEl = slide;
+      animating = false;
+      updateTopMeta();
+      applyAnsweredState();
+    }, 380);
+  });
+
+  if(!currentSlideEl){
+    setTimeout(()=>{ currentSlideEl = slide; animating=false; updateTopMeta(); applyAnsweredState(); }, 10);
+  }
+}
+
+/* apply state if already answered */
+function applyAnsweredState(){
+  const masterIdx = getMasterIndex(workingIndexPos);
+  const ua = userAnswers[masterIdx];
+  const btns = currentSlideEl.querySelectorAll('.opt');
+  btns.forEach(b => { b.disabled = false; b.classList.remove('correct','wrong'); });
+
+  if(ua !== null){
+    btns.forEach(b=> b.disabled = true);
+    const chosen = ua;
+    const correct = questionsMaster[masterIdx].correct;
+    const chosenBtn = Array.from(btns).find(b => Number(b.dataset.idx) === chosen);
+    const correctBtn = Array.from(btns).find(b => Number(b.dataset.idx) === correct);
+    if(chosen === correct){
+      if(chosenBtn) chosenBtn.classList.add('correct');
+    } else {
+      if(chosenBtn) chosenBtn.classList.add('wrong');
+      if(correctBtn) correctBtn.classList.add('correct');
+    }
+    nextBtn.disabled = false;
+  } else {
+    nextBtn.disabled = true;
+  }
+}
+
+/* selection handler */
+function onSelect(choice, btnEl){
+  if(animating) return;
+  const masterIdx = getMasterIndex(workingIndexPos);
+  const q = questionsMaster[masterIdx];
+  const btns = currentSlideEl.querySelectorAll('.opt');
+  btns.forEach(b => b.disabled = true);
+
+  userAnswers[masterIdx] = choice;
+
+  if(choice === q.correct){
+    btnEl.classList.add('correct');
+    // if previously marked wrong, remove from sets if user corrects (re-attempt)
+    blockWrongSets[currentBlock].delete(masterIdx);
+    globalWrongSet.delete(masterIdx);
+  } else {
+    btnEl.classList.add('wrong');
+    const correctBtn = Array.from(btns).find(b => Number(b.dataset.idx) === q.correct);
+    if(correctBtn) correctBtn.classList.add('correct');
+    // register wrongs
+    blockWrongSets[currentBlock].add(masterIdx);
+    globalWrongSet.add(masterIdx);
+  }
+
+  // update score display
+  scoreEl.textContent = `Aciertos: ${computeScore()}`;
+  remainingEl.textContent = `Falladas en bloque: ${blockWrongSets[currentBlock].size}`;
+  nextBtn.disabled = false;
+}
+
+/* navigation */
+nextBtn.addEventListener('click', ()=>{
+  if(animating) return;
+  // require answer before moving on (you can change if you want allow skip)
+  const masterIdx = getMasterIndex(workingIndexPos);
+  if(userAnswers[masterIdx] === null){
+    // not answered -> do nothing (or optionally allow skipping)
+    return;
+  }
+
+  // move forward within workingIndices
+  if(workingIndexPos < workingIndices.length - 1){
+    workingIndexPos++;
+    renderSlide('right');
+  } else {
+    // block finished
+    onBlockComplete();
+  }
+});
+
+prevBtn.addEventListener('click', ()=>{
+  if(animating) return;
+  if(workingIndexPos > 0){
+    workingIndexPos--;
+    renderSlide('left');
+  } else if(currentBlock > 0){
+    // move to end of previous block (preserve global index)
+    currentBlock--;
+    workingIndices = blocks[currentBlock];
+    workingIndexPos = workingIndices.length - 1;
+    renderSlide('left');
+  }
+});
+
+/* when a block finishes */
+function onBlockComplete(){
+  // show modal with summary and options: retry block wrongs or continue to next block
+  const blockWrong = Array.from(blockWrongSets[currentBlock]);
+  modalTitle.textContent = `Bloque ${currentBlock+1} completado`;
+  modalBody.textContent = `Has finalizado el bloque ${currentBlock+1}. Falladas en este bloque: ${blockWrong.length}. Aciertos acumulados: ${computeScore()} / ${questionsMaster.length}`;
+  modal.style.display = 'flex';
+
+  // modal buttons handlers below (modalContinue, modalRetryBlock)
+}
+
+/* modal buttons */
+modalContinue.addEventListener('click', ()=>{
+  modal.style.display = 'none';
+  // advance to next block (or finish all)
+  if(currentBlock < blocks.length - 1){
+    currentBlock++;
+    workingIndices = blocks[currentBlock];
+    workingIndexPos = 0;
+    renderSlide('right');
+  } else {
+    // all blocks finished -> show final summary (use same modal)
+    showFinalModal();
+  }
+});
+
+modalRetryBlock.addEventListener('click', ()=>{
+  // create workingIndices from blockWrongSet for current block
+  const wrongs = Array.from(blockWrongSets[currentBlock]);
+  if(wrongs.length === 0){
+    alert('No hay preguntas falladas en este bloque. ¡Enhorabuena!');
+    return;
+  }
+  modal.style.display = 'none';
+  workingIndices = wrongs;
+  workingIndexPos = 0;
+  // note: keep currentBlock the same (we are in a retry mode). We'll mark this special by setting a flag.
+  // We'll reuse blockWrongSets[currentBlock] to accumulate new fails from retry; globalWrongSet is already containing them.
+  renderSlide('right');
+});
+
+modalClose.addEventListener('click', ()=>{ modal.style.display = 'none'; });
+
+/* show final modal summary with options: restart full, retry all wrongs */
+function showFinalModal(){
+  modalTitle.textContent = `Test completado`;
+  modalBody.textContent = `Resultado final: ${computeScore()} / ${questionsMaster.length} aciertos. Preguntas falladas: ${globalWrongSet.size}.`;
+  modal.style.display = 'flex';
+  // change modal buttons behavior: continue -> restart, retry block -> retry global wrongs
+  modalContinue.textContent = 'Reiniciar test';
+  modalRetryBlock.textContent = 'Repetir solo falladas (global)';
+
+  // remove old event listeners and add new ones (simple approach)
+  const contHandler = () => {
+    modal.style.display = 'none';
+    // reset button text back
+    modalContinue.textContent = 'Continuar';
+    modalRetryBlock.textContent = 'Repetir solo falladas (bloque)';
+    modalContinue.removeEventListener('click', contHandler);
+    modalRetryBlock.removeEventListener('click', retryGlobalHandler);
+    restartFull();
+  };
+  const retryGlobalHandler = () => {
+    modal.style.display = 'none';
+    modalContinue.removeEventListener('click', contHandler);
+    modalRetryBlock.removeEventListener('click', retryGlobalHandler);
+    retryGlobalWrongs();
+  };
+  modalContinue.addEventListener('click', contHandler);
+  modalRetryBlock.addEventListener('click', retryGlobalHandler);
+}
+
+/* restart full test */
+function restartFull(){
+  userAnswers = Array(questionsMaster.length).fill(null);
+  globalWrongSet.clear();
+  blockWrongSets = blocks.map(()=> new Set());
+  currentBlock = 0;
+  workingIndices = blocks[0];
+  workingIndexPos = 0;
+  modalContinue.textContent = 'Continuar';
+  modalRetryBlock.textContent = 'Repetir solo falladas (bloque)';
+  renderSlide('right');
+}
+
+/* retry global wrongs (create a workingIndices array from globalWrongSet) */
+function retryGlobalWrongs(){
+  const wrongs = Array.from(globalWrongSet);
+  if(wrongs.length === 0){
+    alert('No hay preguntas falladas. ¡Enhorabuena!');
+    return;
+  }
+  workingIndices = wrongs;
+  workingIndexPos = 0;
+  // set a pseudo-block to indicate we're in "retry global" mode
+  currentBlock = -1;
+  blockLabelEl.textContent = `Repetir falladas (global)`;
+  renderSlide('right');
+}
+
+/* init */
+function init(){
+  currentBlock = 0;
+  workingIndices = blocks[0];
+  workingIndexPos = 0;
+  userAnswers = Array(questionsMaster.length).fill(null);
+  globalWrongSet.clear();
+  // clear blockWrongSets
+  for(let s of blockWrongSets) s.clear();
+  renderSlide('right');
+  console.log('Test cargado. Preguntas:', questionsMaster.length);
+}
+
+/* safety: handle page-level keyboard navigation */
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'ArrowRight') nextBtn.click();
+  if(e.key === 'ArrowLeft') prevBtn.click();
+});
+
+/* start */
+init();
+
+</script>
+</body>
+</html>
